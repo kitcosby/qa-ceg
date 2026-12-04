@@ -5,22 +5,28 @@
 # Product documentation lives in bible-project.ceg's header.
 
 [PAGE]
-Bible website pages (v2): verse, choice (POST), reading, export.
+Bible website pages (v2): verse, choice (POST), single-verse /reading/<tid>/<n>/<c>/<v>, chapter-reader /read and /read/<n>/<c>, export. The two reader routes are distinct: /reading renders a single translated verse; /read is chapter-at-a-time clean reading with chapter navigation and reading-position persistence.
 
 [INPUTS]
-c0 = page : verse | choice | reading | export
+c0 = page : verse | choice | single_verse_reading | chapter_read | export
 c1 = ref_valid : no | yes
 c2 = translation_id : none | kjv | ylt | custom
 c3 = choice_submit : no | yes
 c4 = export_format : none | supported | unsupported
-c18 = verse_hidden : no | yes
+c5 = choice_auth : logged_out | logged_in
+c6 = choice_csrf : invalid | valid
 
 [CONSTRAINTS]
-R(c3, c2)
-# A choice POST only exists with a translation chosen: choice_submit
-# active requires translation_id active (never none). Every other field
-# is one-and-only-one by construction (a single page, a single
-# translation, a single export format per state).
+# Explicit categorical domains and named-state dependency.
+O(c0=verse,c0=choice,c0=single_verse_reading,c0=chapter_read,c0=export)
+O(c1=no,c1=yes)
+O(c2=none,c2=kjv,c2=ylt,c2=custom)
+O(c3=no,c3=yes)
+O(c4=none,c4=supported,c4=unsupported)
+O(c5=logged_out,c5=logged_in)
+O(c6=invalid,c6=valid)
+M(c5=logged_out,f16)
+R(c3=yes,c2=kjv|ylt|custom)
 
 [SUCCESS]
 e4 = verse page shows the text in KJV
@@ -30,31 +36,42 @@ e5 <= c0=verse AND c1=yes AND c2=ylt
 e6 = verse page shows the text in the custom translation
 e6 <= c0=verse AND c1=yes AND c2=custom
 e7 = choice POST sets the translation and redirects back
-e7 <= c0=choice AND c3=yes AND c2=kjv
+e7 <= c0=choice AND c3=yes AND c2=kjv AND c5=logged_in AND c6=valid
 e8 = choice POST sets the translation and redirects back
-e8 <= c0=choice AND c3=yes AND c2=ylt
+e8 <= c0=choice AND c3=yes AND c2=ylt AND c5=logged_in AND c6=valid
 e9 = choice POST sets the translation and redirects back
-e9 <= c0=choice AND c3=yes AND c2=custom
-e11 = reading view renders the passage in the chosen translation
-e11 <= c0=reading AND c1=yes AND c2=kjv
-e12 = reading view renders the passage in the chosen translation
-e12 <= c0=reading AND c1=yes AND c2=ylt
-e13 = export produces the file in the requested format
+e9 <= c0=choice AND c3=yes AND c2=custom AND c5=logged_in AND c6=valid
+e11 = /reading/<tid>/<n>/<c>/<v> renders one translated verse as a clean text-only page
+e11 <= c0=single_verse_reading AND c1=yes
+e12 = /read/<n>/<c> renders a clean chapter-at-a-time reading page in the selected translation
+e12 <= c0=chapter_read AND c1=yes
+e44 = /read redirects to the saved reading position, or the first chapter when no position exists; chapter reader has translation picker and prev/next chapter navigation
+e44 <= c0=chapter_read AND c1=yes
+# The translation-specific display effects below are the single-verse /reading route.
+e45 = /reading renders the selected KJV verse
+e45 <= c0=single_verse_reading AND c1=yes AND c2=kjv
+e46 = /reading renders the selected YLT verse
+e46 <= c0=single_verse_reading AND c1=yes AND c2=ylt
+e48 = /reading renders the selected custom translation verse
+e48 <= c0=single_verse_reading AND c1=yes AND c2=custom
+e13 = export produces a plain-text file for the accessible translation
 e13 <= c0=export AND c4=supported
 e18 = export with an unrecognized format flags it for research and still renders the translation with special characters displayed
 e18 <= c0=export AND c4=unsupported
 e28 = saving a non-default choice records the rendering as the lemma default (Strong's-keyed) for subsequent occurrences of the same word
-e28 <= c0=choice AND c3=yes AND c2=kjv
+e28 <= c0=choice AND c3=yes AND c2=kjv AND c5=logged_in AND c6=valid
 e29 = a later occurrence of the same word shows the propagated choice selected with no explicit per-word save
 e29 <= c0=verse AND c1=yes AND c2=kjv
-e30 = reading view shows only the English translation text: no Hebrew spans, no drop-downs, no navigation chrome
-e30 <= c0=reading AND c1=yes AND c2=kjv
+e30 = /reading shows only the English verse text: no Hebrew spans, drop-downs, or navigation chrome
+e30 <= c0=single_verse_reading AND c1=yes
+e47 = /read shows chapter text with verse numbers, translation picker, chapter navigation and study link
+e47 <= c0=chapter_read AND c1=yes
 e34a = saving a KJV choice records translation source 1 (KJV) on the lemma default
-e34a <= c0=choice AND c3=yes AND c2=kjv
+e34a <= c0=choice AND c3=yes AND c2=kjv AND c5=logged_in AND c6=valid
 e34b = saving a Young's choice records translation source 2 (Young's) on the lemma default
-e34b <= c0=choice AND c3=yes AND c2=ylt
+e34b <= c0=choice AND c3=yes AND c2=ylt AND c5=logged_in AND c6=valid
 e34c = saving a user-defined choice records translation source 3 (user-defined) on the lemma default, linked to other_option
-e34c <= c0=choice AND c3=yes AND c2=custom
+e34c <= c0=choice AND c3=yes AND c2=custom AND c5=logged_in AND c6=valid
 e38 = a word's KJV drop-down options are the lemma's distinct full KJV phrases, one option per phrase with this verse's phrase first, never split into separate words
 e38 <= c0=verse AND c1=yes AND c2=kjv
 e39 = a word's Young's drop-down options are the lemma's distinct full Young's phrases, one option per phrase with this verse's phrase first, never split into separate words
@@ -64,17 +81,20 @@ e39 <= c0=verse AND c1=yes AND c2=ylt
 f3 = verse page shows not-found for an invalid reference
 f3 <= c0=verse AND c1=no
 f4 = reading view shows not-found for an invalid reference
-f4 <= c0=reading AND c1=no
-f11 = a hidden verse shows not-found on verse, interlinear, and reading pages, and /api/verse returns 404 {"error": "not found"} for it, exactly as for an invalid reference
-f11 <= c18=yes
+f4 <= c0=single_verse_reading AND c1=no
+f15 = choice POST is rejected when the user is unauthenticated
+f15 <= c0=choice AND c3=yes AND c5=logged_out
+f16 = choice POST rejects an invalid CSRF token
+f16 <= c0=choice AND c3=yes AND c6=invalid
 
 [REQUIREMENTS]
 REQ-BB-003 : verse page renders the text in KJV, YLT, and the custom translation -> e4, e5, e6
-REQ-BB-004 : the choice POST switches translation and redirects back -> e7, e8, e9
-REQ-BB-006 : reading view renders a passage in the chosen translation, showing only the English text -> e11, e12, e30
+REQ-BB-004 : the choice POST requires authentication and valid CSRF, switches translation and redirects back -> e7, e8, e9, f15, f16
+REQ-BB-006 : /reading is a single-verse clean reader; /read is a distinct chapter reader with saved-position redirect, translation picker and chapter navigation -> e11, e12, e44, e45, e46, e47, e48, e30
 REQ-BB-007 : export produces the requested format; unrecognized formats are flagged for research and never rejected -> e13, e18
 REQ-BB-008 : invalid references show not-found on book, chapter, verse, and reading pages (book and chapter halves in bible-project.ceg) -> f3, f4
 REQ-BB-013 : a non-default choice becomes the new lemma default (Strong's-keyed, forward-only) for the rest of the text: the choice POST records it and later occurrences of the same word render it -> e28, e29
 REQ-BB-015 : the choice POST records Kit's translation-source integer on the lemma default: 1=KJV, 2=Young's, 3=user-defined (linked to other_option) -> e34a, e34b, e34c
 REQ-BB-017 : translation drop-downs offer each source's full per-occurrence phrases as single choices, one option per phrase, never split across lines -> e38, e39
-REQ-BB-018 : verses flagged hidden are retained in the data but never render: not-found on verse/interlinear/reading and via the API (listing half in bible-project.ceg, interlinear half in bible-project-interlinear.ceg) -> f11
+# REQ-BB-018 RETIRED 2026-12-04 by Kit's ruling: the hidden-verse feature was
+# removed; its FAIL effects (former f11-f14) are deleted, not suppressed.

@@ -17,12 +17,15 @@ c15 = bibliomancy : none | listed
 c19 = strongs_form : single | composite
 
 [CONSTRAINTS]
-R(c15, c5)
-# The Bibliomancy list only exists on a rendered word page: bibliomancy
-# active (listed) requires word_id active (valid). The remaining fields
-# are independent presence flags on the one page — inclusive by nature,
-# each demonstrated in combination rather than permuted against foreign
-# pages (there are none in this branch).
+# Named-state dependency: listed Bibliomancy requires valid word.
+O(c5=invalid,c5=valid)
+O(c6=no,c6=yes)
+O(c7=no,c7=yes)
+O(c8=no,c8=yes)
+O(c9=no,c9=yes)
+O(c15=none,c15=listed)
+O(c19=single,c19=composite)
+R(c15=listed,c5=valid)
 
 [SUCCESS]
 e14 = word detail shows the Affixes row from the normalized disp columns

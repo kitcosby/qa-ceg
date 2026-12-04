@@ -67,14 +67,11 @@
 #   shared YLT positions 11,448 -> 10,642); local corpus and production
 #   PostgreSQL verified in full content-hash parity (words, YLT,
 #   word_alignment, lexicon_ylt_rendering).
-# - Hidden verse shells (2026-11-11, Kit ruled "leave the rows but hide
 #   them"): the 7 verse rows emptied by the grid repair (Ps 17:17,
 #   Isa 27:22, Jer 28:23, Lam 2:23, Josh 4:32, 2 Chr 36:32, Ruth 8:18)
 #   are KEPT in the grid (each retains its Peshitta no_counterpart note)
-#   and flagged verses.hidden = 1 in schema_v2.sql and both stores.
 #   app_v2 honors the flag in the shared _WORDS_EXIST fragment, the HTML
 #   book/chapter listings, and the read-view navigation helpers
-#   (_chapter_bounds, _last_chapter) — new cause c18 / effects e40, f11.
 #   Verified live in production 2026-11-11: /api/chapters/8 = [1,2,3,4],
 #   /api/verse/19/17/17 = 404, /api/verses/19/17 = 1..15, read view for
 #   Ruth 4 offers no chapter-8 navigation.
@@ -93,35 +90,36 @@
 # them; split requirements are noted where they live.
 
 [PAGE]
-Bible website root pages (v2): index, book, chapter. Database:
+Bible website root pages (v2): index, books, book, chapter. The optional browse path is index → /books → /book/<n> → /chapter/<n>/<c>; index links to /books directly. Database:
 bible_v2.db (v2 normalized). Branch files cover the remaining pages:
 verse, choice, translations, reading, export, word detail, variants,
 interlinear, signup, login.
 
 [INPUTS]
-c0 = page : index | book | chapter
+c0 = page : index | books | book | chapter
 c1 = ref_valid : no | yes
-c18 = verse_hidden : no | yes
 
 [CONSTRAINTS]
-# Root branch of the page one-and-only-one: this branch carries only the
-# inputs its own pages use. No success input here is page-foreign, so no
-# further constraint is needed — the split itself is the constraint.
+# Explicit categorical root split; separate graph files are independent branch runs.
+O(c0=index,c0=books,c0=book,c0=chapter)
+O(c1=no,c1=yes)
 
 [SUCCESS]
-e1 = index lists the books
+e1 = index page links to the books listing
 e1 <= c0=index
+e4 = /books page lists the corpus books
+e4 <= c0=books
 e2 = book page lists its chapters
 e2 <= c0=book AND c1=yes
 e3 = chapter page lists its verses
 e3 <= c0=chapter AND c1=yes
 e22 = index page links to the variants page
 e22 <= c0=index
-e36 = every standard page (index, book, chapter, verse, word, variants, translations, interlinear, signup, login) references the papyrus tile background
+e36 = root-owned HTML pages (index, books, book, chapter) reference the papyrus tile background
 e36 <= c0=index
-e40 = listings and read navigation omit hidden verses: chapter lists contain no chapter whose verses are all hidden (Ruth offers chapters 1-4 only), verse lists exclude hidden verses, and Prev/Next navigation never lands on a hidden verse
-e40 <= c18=yes
-
+e36 <= c0=books
+e36 <= c0=book
+e36 <= c0=chapter
 [FAIL]
 f1 = book page shows not-found for an invalid reference
 f1 <= c0=book AND c1=no
@@ -129,9 +127,11 @@ f2 = chapter page shows not-found for an invalid reference
 f2 <= c0=chapter AND c1=no
 
 [REQUIREMENTS]
-REQ-BB-001 : index lists the books -> e1
+REQ-BB-001 : index links to /books and /books lists the corpus books -> e1, e4
 REQ-BB-002 : book and chapter pages list chapters and verses for valid references -> e2, e3
 REQ-BB-008 : invalid references show not-found on book, chapter, verse, and reading pages (verse and reading halves in bible-project-verse.ceg) -> f1, f2
 REQ-BB-011 : variants page offers the Hebrew word drop-down with search and shows variant readings; index links to it (page halves in bible-project-variants.ceg) -> e22
 REQ-BB-016 : site-wide papyrus visual theme: every standard page references the papyrus tile background -> e36
-REQ-BB-018 : verses flagged hidden are retained in the data but never render: absent from chapter/verse listings and read navigation (not-found halves in bible-project-verse.ceg and bible-project-interlinear.ceg) -> e40
+# REQ-BB-018 RETIRED 2026-12-04 by Kit's ruling: the hidden-verse feature was
+# removed and the seven formerly hidden rows stand visible; no graph carries
+# a hidden state. Record in DECISIONS.md (production set).

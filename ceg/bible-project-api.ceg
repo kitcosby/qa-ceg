@@ -1,0 +1,95 @@
+# Candidate API branch: source-reviewed JSON route contracts are itemized in ../ROUTE_CONTRACTS.md; HTML routes are separate.
+[PAGE]
+BibleApp JSON endpoints: /api/books; /api/chapters/<n>; /api/verses/<n>/<c>; /api/verse/<n>/<c>/<v>; /api/chapter/<n>/<c>; /api/word/<strongs>; /api/word-options; /api/search; /api/search/variants; /api/auth/bootstrap; /api/auth/login; /api/auth/signup; /api/auth/logout; /api/auth/csrf; /api/auth/token.
+[INPUTS]
+c20 = api_route : books | chapters | verses | verse | chapter | word | word_options | search | search_variants | auth_bootstrap | auth_login | auth_signup | auth_logout | auth_csrf | auth_token
+c21 = request_class : valid | malformed | unknown | unauthenticated | csrf_invalid | origin_invalid | preflight | backend_unavailable
+[CONSTRAINTS]
+O(c20=books,c20=chapters,c20=verses,c20=verse,c20=chapter,c20=word,c20=word_options,c20=search,c20=search_variants,c20=auth_bootstrap,c20=auth_login,c20=auth_signup,c20=auth_logout,c20=auth_csrf,c20=auth_token)
+O(c21=valid,c21=malformed,c21=unknown,c21=unauthenticated,c21=csrf_invalid,c21=origin_invalid,c21=preflight,c21=backend_unavailable)
+R(c21=preflight,c20=auth_bootstrap|auth_login|auth_signup|auth_logout|auth_csrf|auth_token)
+R(c21=unauthenticated,c20=auth_csrf|auth_token)
+R(c21=csrf_invalid,c20=auth_login|auth_signup|auth_logout|auth_token)
+R(c21=origin_invalid,c20=auth_login|auth_signup|auth_logout|auth_token)
+[SUCCESS]
+e50 = a valid corpus-list API request returns its route-specific JSON payload
+e50 <= c20=books AND c21=valid
+e51 = a valid chapter/verse navigation API request returns route-specific JSON payload
+e51 <= c20=chapters AND c21=valid
+e51 <= c20=verses AND c21=valid
+e51 <= c20=chapter AND c21=valid
+e52 = a valid verse API request returns the verse payload
+e52 <= c20=verse AND c21=valid
+e53 = a valid word or word-options API request returns its JSON payload
+e53 <= c20=word AND c21=valid
+e53 <= c20=word_options AND c21=valid
+e54 = valid search API request returns bounded matching results
+e54 <= c20=search AND c21=valid
+e54 <= c20=search_variants AND c21=valid
+e55 = valid authentication API request follows its documented lifecycle contract
+e55 <= c20=auth_bootstrap AND c21=valid
+e55 <= c20=auth_login AND c21=valid
+e55 <= c20=auth_signup AND c21=valid
+e55 <= c20=auth_logout AND c21=valid
+e55 <= c20=auth_csrf AND c21=valid
+e55 <= c20=auth_token AND c21=valid
+# Route-specific success effects (separate from the family-level summaries above).
+e56 = GET /api/books returns the ordered corpus book JSON list
+e56 <= c20=books AND c21=valid
+e57 = GET /api/chapters/<n> returns the available chapter-number array (empty array is valid for no match)
+e57 <= c20=chapters AND c21=valid
+e58 = GET /api/verses/<n>/<c> returns the available verse-number array (empty array is valid for no match)
+e58 <= c20=verses AND c21=valid
+e59 = GET /api/chapter/<n>/<c> returns the chapter JSON payload without per-word variants
+e59 <= c20=chapter AND c21=valid
+e63 = GET /api/word/<strongs> resolves Hebrew H or Greek G Strong's keys and returns lexical/occurrence JSON
+e63 <= c20=word AND c21=valid
+e64 = GET /api/word-options returns bounded phrase groups for 1–100 numeric word IDs
+e64 <= c20=word_options AND c21=valid
+e65 = GET /api/search returns bounded YLT-computed semantic search results
+e65 <= c20=search AND c21=valid
+e66 = GET /api/search/variants returns exact and/or semantic Hebrew spelling-variant results
+e66 <= c20=search_variants AND c21=valid
+e67 = GET /api/auth/bootstrap returns anonymous/authenticated state and CSRF token; OPTIONS is preflight
+e67 <= c20=auth_bootstrap AND c21=valid
+e68 = POST /api/auth/login validates origin, CSRF and credentials, then returns authenticated session JSON
+e68 <= c20=auth_login AND c21=valid
+e69 = POST /api/auth/signup validates origin, CSRF and password policy, creates account and returns 201 session JSON
+e69 <= c20=auth_signup AND c21=valid
+e70 = POST /api/auth/logout validates origin and CSRF, clears session and returns anonymous JSON
+e70 <= c20=auth_logout AND c21=valid
+e71 = GET /api/auth/csrf requires authentication and returns the current CSRF token; OPTIONS is preflight
+e71 <= c20=auth_csrf AND c21=valid
+e72 = POST /api/auth/token requires authenticated session and CSRF, then returns a short-lived bearer token
+e72 <= c20=auth_token AND c21=valid
+e73 = OPTIONS preflight on each of the six /api/auth/* routes returns 204 without executing the route action
+e73 <= c20=auth_bootstrap AND c21=preflight
+e73 <= c20=auth_login AND c21=preflight
+e73 <= c20=auth_signup AND c21=preflight
+e73 <= c20=auth_logout AND c21=preflight
+e73 <= c20=auth_csrf AND c21=preflight
+e73 <= c20=auth_token AND c21=preflight
+[FAIL]
+f51 = malformed or unknown API reference is rejected with route-specific client error
+f51 <= c21=malformed
+f51 <= c21=unknown
+f52 = invalid CSRF or invalid Origin on auth write endpoints is rejected
+f52 <= c20=auth_login AND c21=csrf_invalid
+f52 <= c20=auth_signup AND c21=csrf_invalid
+f52 <= c20=auth_logout AND c21=csrf_invalid
+f52 <= c20=auth_token AND c21=csrf_invalid
+f52 <= c20=auth_login AND c21=origin_invalid
+f52 <= c20=auth_signup AND c21=origin_invalid
+f52 <= c20=auth_logout AND c21=origin_invalid
+f52 <= c20=auth_token AND c21=origin_invalid
+f53 = backend unavailability is surfaced as a controlled API failure
+f53 <= c21=backend_unavailable
+f54 = unauthenticated /api/auth/csrf or /api/auth/token requests are rejected
+f54 <= c20=auth_csrf AND c21=unauthenticated
+f54 <= c20=auth_token AND c21=unauthenticated
+[REQUIREMENTS]
+REQ-BB-API-001 : JSON corpus navigation endpoints return route-specific data and validation errors -> e50, e51, e52, e56, e57, e58, e59, f51
+# The former f50 (hidden-verse API not-found) was deleted 2026-12-04 with the
+# retirement of the hidden-verse feature (Kit's ruling; REQ-BB-018 retired).
+REQ-BB-API-002 : JSON word and search endpoints return route-specific data and validation errors -> e53, e54, e63, e64, e65, e66, f51, f53
+REQ-BB-API-003 : all six JSON auth endpoints enforce their distinct lifecycle, origin, authentication, CSRF, status and preflight contracts -> e55, e67, e68, e69, e70, e71, e72, e73, f52, f54
