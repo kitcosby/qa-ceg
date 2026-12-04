@@ -32,6 +32,15 @@ c12 = rtheory_link : absent | present
 # construction (one username state, one email state, one next target
 # per submission); CSRF precedence on the failure side is guard-encoded
 # in the fail rules themselves (a 403 masks all other validation).
+# Explicit named-state domains (constraint-discipline round, 2026-12-04):
+O(c0=register,c0=login)
+O(c1=blank,c1=new,c1=existing,c1=invalid_chars)
+O(c2=blank,c2=valid,c2=invalid)
+O(c3=blank,c3=provided)
+O(c4=absent,c4=relative,c4=external)
+O(c9=missing,c9=valid)
+O(c11=no,c11=yes)
+O(c12=absent,c12=present)
 
 [SUCCESS]
 e1 = register form renders with next carried in a hidden field

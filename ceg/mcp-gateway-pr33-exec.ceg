@@ -1,0 +1,44 @@
+# CEG: MCP gateway PR #33 — exec branch
+# Branch of mcp-gateway-pr33-root.ceg. Tests the resolve() / is_dir() -> subprocess.run(cwd=...) pathname re-resolution window in op_exec().
+
+[PAGE]
+MCP gateway PR #33: privileged exec operation.
+
+[INPUTS]
+c0 = attacker_cannot_mutate_parent : off | on
+c1 = attacker_can_mutate_parent : off | on
+c2 = no_race : off | on
+c3 = race_lost : off | on
+c4 = race_won_in_check_use_gap : off | on
+c5 = raced_replacement_target : not_applicable | in_root | outside_root_symlink
+
+[CONSTRAINTS]
+# One-and-only-one state in each independent scenario dimension.
+O(c0, c1)
+O(c2, c3, c4)
+# A rename race (won or lost) requires attacker control of the parent.
+R(c3, c1)
+R(c4, c1)
+# A replacement target exists only when the race wins, and vice versa.
+R(c4, c5)
+R(c5, c4)
+# If the attacker cannot mutate the parent, mask race-dependent rules.
+M(c0, c4)
+
+[SUCCESS]
+e1 = attacker cannot mutate the parent directory, so exec cannot be redirected by this race
+e1 <= c0=on
+e2 = no rename race occurs before the privileged exec uses the cwd pathname
+e2 <= c2=on
+e3 = attacker-controlled rename race loses before the privileged exec uses the cwd pathname
+e3 <= c3=on
+e4 = race wins but the replacement cwd remains inside the allowlisted root
+e4 <= c4=on AND c5=in_root
+
+[FAIL]
+f1 = privileged command starts with its cwd redirected through the raced parent symlink outside the allowlisted root
+f1 <= c1=on AND c4=on AND c5=outside_root_symlink
+
+[REQUIREMENTS]
+REQ-PR33-OP-SAFE : operation remains confined to the allowlisted root or rejects the path -> e1
+REQ-PR33-OP-ESCAPE : attempted race redirects the privileged operation outside the allowlisted root -> f1

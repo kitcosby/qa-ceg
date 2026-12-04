@@ -12,6 +12,8 @@ c5 = bundle_hash : match | mismatch
 [CONSTRAINTS]
 # One flow, one fact: the hashes either match the manifest or they do
 # not. Both states are demonstrated — one success, one failure.
+# Explicit named-state domain (constraint-discipline round, 2026-12-04):
+O(c5=match,c5=mismatch)
 
 [SUCCESS]
 e6 = verify-bundle passes when every hash matches the manifest

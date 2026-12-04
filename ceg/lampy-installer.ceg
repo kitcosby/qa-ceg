@@ -49,6 +49,12 @@ c7 = user_data : absent | present
 # independent fact about the target machine (bundle on hand, prior
 # install, hash state, directory state, user data) — the flow split
 # itself is the constraint.
+# Explicit named-state domains (constraint-discipline round, 2026-12-04):
+O(c2=no,c2=yes)
+O(c3=no,c3=yes)
+O(c5=match,c5=mismatch)
+O(c6=missing,c6=empty,c6=occupied)
+O(c7=absent,c7=present)
 
 [SUCCESS]
 e1 = fresh install completes and services register
