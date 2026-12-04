@@ -10,6 +10,13 @@
 # full space is 144 combinations, every one of them meaningful. Every
 # input is used by the rules; nothing is unconstrained against a
 # foreign field because there are no foreign fields.
+#
+# Supersession (constraint-discipline round, 2026-12-04): the no-split
+# ruling stands — the channels stay independent and no cross-input
+# constraint is added. What the round adds is per-input named-state
+# domain assertions (one O line per channel, enumerating that channel's
+# own states). An O over a single input's states couples nothing; it
+# makes the domain machine-checked like every other production graph.
 
 [PAGE]
 Daily profile routine: check notifications, accept real-looking friend
@@ -26,6 +33,11 @@ c4 = planned_post : no | yes
 c5 = ai_flag_on_post : set | unset
 
 [CONSTRAINTS]
+O(c1=none,c1=real,c1=spam)
+O(c2=none,c2=warrants_reply,c2=noise)
+O(c3=none,c3=safe,c3=unsafe,c3=jennifer)
+O(c4=no,c4=yes)
+O(c5=set,c5=unset)
 
 [SUCCESS]
 e1 = real-looking friend request accepted

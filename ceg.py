@@ -65,11 +65,33 @@ def parse(path):
                 if not m:
                     raise ValueError("bad CONSTRAINTS line: " + line)
                 kind = m.group(1)
-                cids = [c.strip() for c in m.group(2).split(",")]
-                for c in cids:
-                    if c not in g.inputs:
-                        raise ValueError("constraint on unknown input " + c + ": " + line)
-                g.constraints.append((kind, cids))
+                raw_args = [c.strip() for c in m.group(2).split(",")]
+                # State-qualified operands: cid=state|state. Legacy bare
+                # input IDs retain their original nonzero-state semantics.
+                if kind == "M" and len(raw_args) == 2 and "=" in raw_args[0] and "=" not in raw_args[1]:
+                    left_cid, left_states = raw_args[0].split("=", 1)
+                    if left_cid not in g.inputs:
+                        raise ValueError("mask on unknown input " + left_cid + ": " + line)
+                    states = tuple(x.strip() for x in left_states.split("|"))
+                    if any(x not in g.inputs[left_cid]["states"] for x in states):
+                        raise ValueError("unknown mask state: " + line)
+                    g.constraints.append((kind, (left_cid, states, raw_args[1])))
+                    continue
+                operands = []
+                for arg in raw_args:
+                    if "=" in arg:
+                        cid, states = arg.split("=", 1)
+                        if cid not in g.inputs:
+                            raise ValueError("constraint on unknown input " + cid + ": " + line)
+                        state_set = tuple(x.strip() for x in states.split("|"))
+                        if not state_set or any(x not in g.inputs[cid]["states"] for x in state_set):
+                            raise ValueError("unknown state in constraint: " + line)
+                        operands.append((cid, state_set))
+                    else:
+                        if arg not in g.inputs:
+                            raise ValueError("constraint on unknown input " + arg + ": " + line)
+                        operands.append(arg)
+                g.constraints.append((kind, operands))
             elif section in ("SUCCESS", "FAIL"):
                 m = re.match(r"(\w+)\s*<=\s*(.+)", line)
                 if m:
@@ -108,6 +130,11 @@ def parse(path):
                 pass  # staging area; mapped into graphs by the daily run
             elif section is None:
                 raise ValueError("line outside any section: " + line)
+    for kind, spec in g.constraints:
+        if kind == "M" and len(spec) == 3:
+            effect_id = spec[2]
+            if effect_id not in g.effects or g.effects[effect_id]["graph"] != "FAIL":
+                raise ValueError("effect-qualified M must name a declared FAIL effect: " + effect_id)
     return g
 
 
@@ -117,26 +144,40 @@ def active(combo, cid):
 
 def combo_ok(g, combo):
     for kind, cids in g.constraints:
+        if kind == "M":
+            continue  # effect-qualified masks are applied during evaluation
+        def holds(operand):
+            if isinstance(operand, str):
+                return active(combo, operand)
+            cid, states = operand
+            return state_of(g, combo, cid) in states
         if kind == "O":
-            if sum(1 for c in cids if active(combo, c)) != 1:
+            if sum(1 for operand in cids if holds(operand)) != 1:
                 return False
         elif kind == "I":
-            if not any(active(combo, c) for c in cids):
+            if not any(holds(operand) for operand in cids):
                 return False
         elif kind == "R":
-            a, b = cids[0], cids[1]
-            if active(combo, a) and not active(combo, b):
+            if holds(cids[0]) and not holds(cids[1]):
                 return False
-        elif kind == "M":
-            pass  # handled at evaluation: masked rules are skipped
     return True
 
 
 def masked_inputs(g, combo):
     out = set()
-    for kind, cids in g.constraints:
-        if kind == "M" and active(combo, cids[0]):
-            out.add(cids[1])
+    for kind, spec in g.constraints:
+        if kind != "M":
+            continue
+        # New syntax M(input=state|state,effect_id) masks only that effect.
+        if len(spec) == 3:
+            cid, states, effect_id = spec
+            if state_of(g, combo, cid) in states:
+                out.add(effect_id)
+        else:
+            # Legacy M(input_a,input_b): masks all rules using input_b.
+            a, b = spec
+            if active(combo, a):
+                out.add(("input", b))
     return out
 
 
@@ -148,7 +189,9 @@ def evaluate(g, combo):
     masked = masked_inputs(g, combo)
     reached = {"SUCCESS": [], "FAIL": []}
     for eid, graph, conds in g.rules:
-        if any(c in masked for c, _ in conds):
+        if graph == "FAIL" and eid in masked:
+            continue
+        if any(("input", c) in masked for c, _ in conds):
             continue
         if all(state_of(g, combo, c) == s for c, s in conds):
             reached[graph].append(eid)

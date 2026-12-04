@@ -123,3 +123,20 @@ and writes the test suite. `python3 ceg.py --all` does every .ceg in
 `suites/<name>.tests.json` (machine table). Exit code is the count of
 requirements with zero covering test cases — the graph is incomplete
 until that number is zero.
+
+## Candidate extension (2026-12-01; not merged into active parser)
+
+State-qualified operands are proposed for categorical states:
+- O(c1=off,c1=on,c2=valid) means exactly one listed predicate is true.
+- I(c1=on,c2=valid) means at least one listed predicate is true.
+- R(c1=submit,c2=kjv|ylt|custom) means the left named state requires one of the right named states.
+- M(c1=hidden,f1) suppresses only failure effect f1 when c1 is hidden. It is valid only in the failure model and must name a declared FAIL effect. Legacy M(input_a,input_b) remains supported for compatibility but new graphs should use effect-qualified masks.
+
+Stub paths are not enumerated by the CEG parser. A separate versioned harness manifest supplies stable valid traversals, records the selected stub profile with each regression, and rotates profile selection across regression IDs. The harness must fail closed if a required stub route/fixture is missing. This is a candidate design, not active format semantics until independently accepted.
+
+
+## 2026-12-04 candidate clarification
+
+Legacy bare operands retain historical nonzero-state semantics. For categorical state domains whose first state is meaningful (for example `index`, `signup`, `no`, or `first`), use state-qualified predicates. `O(c1=state_a,c1=state_b)` tests exact named-state membership and includes a state at index zero when named. State-qualified `I` and `R` behave analogously. This preserves old graph compatibility without silently treating every first categorical state as inactive.
+
+The external stub runner is separate from this parser. It validates a versioned manifest and source-derived route inventory, loads fixture JSON, then calls only GET routes on an injected Flask-compatible test client. It is not part of suite generation and does not run while the paradigm-cleanup hold is active.
