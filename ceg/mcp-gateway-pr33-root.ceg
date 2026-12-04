@@ -1,0 +1,26 @@
+# CEG: MCP gateway PR #33 — privileged operation root split
+# Test scope: the three privileged root-helper operations in
+# mcp-gateway/root_helper.py. Each branch has its own graph file:
+# mcp-gateway-pr33.ceg (write), -edit.ceg, and -exec.ceg.
+# This root graph is the required one-and-only-one split; it deliberately
+# contains no branch-specific inputs.
+
+[PAGE]
+MCP gateway Phase 5 privileged helper: operation selection.
+
+[INPUTS]
+c0 = write_operation : off | on
+c1 = edit_operation : off | on
+c2 = exec_operation : off | on
+
+[CONSTRAINTS]
+O(c0, c1, c2)
+
+[SUCCESS]
+e1 = exactly one privileged operation branch is selected
+e1 <= c0=on
+e1 <= c1=on
+e1 <= c2=on
+
+[REQUIREMENTS]
+REQ-PR33-ROOT : test write, edit, and exec as mutually exclusive privileged operation branches -> e1

@@ -1,0 +1,32 @@
+# CEG: deployed Greek HTML routes; JSON lexical route remains in bible-project-api.ceg.
+# Source basis: deployed /opt/bible/website/app_v2.py SHA
+# ad1a1e742a6bdda8c91491de73e7c648a942cbda12607f245424f12e06bd229d;
+# staging route section independently reported matching by Muse.
+[PAGE]
+Greek HTML routes: /trilinear redirects to /trilinear/1/1; /trilinear/<n>/<c>
+renders the chapter trilinear view; /gword/<path:key> renders either a Greek
+Strong's card or a SBLGNT lemma card. JSON /api/word/<strongs> is separate
+and belongs to bible-project-api.ceg.
+[INPUTS]
+c30 = greek_route : trilinear_index | trilinear_chapter | gword_strongs | gword_lemma
+c32 = data_class : absent | available
+[CONSTRAINTS]
+O(c30=trilinear_index,c30=trilinear_chapter,c30=gword_strongs,c30=gword_lemma)
+O(c32=absent,c32=available)
+[SUCCESS]
+e60 = /trilinear chapter renders the route-specific Greek text, edition controls and boundary navigation
+e60 <= c30=trilinear_chapter AND c32=available
+e61 = /trilinear index redirects to /trilinear/1/1
+e61 <= c30=trilinear_index
+e63 = /gword/<strongs> renders the Greek lexical card and occurrence links
+e63 <= c30=gword_strongs AND c32=available
+e64 = /gword/lemma:<lemma> renders the SBLGNT lemma card and occurrence links
+e64 <= c30=gword_lemma AND c32=available
+[FAIL]
+f60 = implemented Greek HTML route returns not-found for an unavailable book, chapter, key or lemma
+f60 <= c30=trilinear_chapter AND c32=absent
+f60 <= c30=gword_strongs AND c32=absent
+f60 <= c30=gword_lemma AND c32=absent
+[REQUIREMENTS]
+REQ-BB-GRK-001 : deployed /trilinear index redirect and chapter HTML render source-qualified Greek text, edition controls, and boundary navigation -> e60, e61, f60
+REQ-BB-GRK-002 : deployed /gword/<strongs> and /gword/lemma:<lemma> resolve distinct Greek lexical cards and occurrence links, with not-found for unavailable keys; JSON /api/word/<strongs> remains a separate API contract -> e63, e64, f60

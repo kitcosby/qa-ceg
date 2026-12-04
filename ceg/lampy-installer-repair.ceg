@@ -13,6 +13,8 @@ c3 = existing_install : no | yes
 [CONSTRAINTS]
 # The repair flow turns on exactly one fact — whether a distro already
 # exists. One input, two states, both demonstrated.
+# Explicit named-state domain (constraint-discipline round, 2026-12-04):
+O(c3=no,c3=yes)
 
 [SUCCESS]
 e3 = repair with existing distro skips download and import, re-runs configuration (v1.1.10)

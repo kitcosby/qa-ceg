@@ -20,6 +20,13 @@ c12 = rtheory_link : absent | present
 # because the pre-split e12 rules for the search page are stated in
 # terms of them; neither surface can produce the CSRF failure (f10
 # lives in the posting branches).
+# Explicit named-state domains (constraint-discipline round, 2026-12-04):
+O(c0=search,c0=api_comments)
+O(c5=logged_out,c5=logged_in)
+O(c9=missing,c9=valid)
+O(c10=empty,c10=valid)
+O(c11=no,c11=yes)
+O(c12=absent,c12=present)
 
 [SUCCESS]
 e10 = search returns matching threads for a valid query

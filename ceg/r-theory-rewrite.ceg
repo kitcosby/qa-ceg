@@ -6,6 +6,10 @@
 # constrained where the product constrains them (R: search submit,
 # login next, and dropdown choice each require the nav bar; M: reload
 # masks the large-text toggle), and every input is used.
+#
+# Constraint-discipline round (2026-12-04): explicit named-state O
+# domains added for every input, so the domain of each field is
+# machine-checked alongside the existing R/M relations, which stand.
 
 [PAGE]
 Book page (sitebar nav, breadcrumb, dropdown, search, large-text toggle,
@@ -26,6 +30,18 @@ c11 = handoff_card : absent | present
 c12 = keyboard_focus : none | on_control
 
 [CONSTRAINTS]
+O(c1=absent,c1=present)
+O(c2=none,c2=book_page,c2=vol2_anchor)
+O(c3=empty,c3=valid)
+O(c4=not_submitted,c4=submitted)
+O(c5=off,c5=on)
+O(c6=no,c6=yes)
+O(c7=no,c7=yes)
+O(c8=logged_out,c8=logged_in)
+O(c9=absent,c9=present)
+O(c10=absent,c10=correct)
+O(c11=absent,c11=present)
+O(c12=none,c12=on_control)
 R(c4, c1)
 R(c9, c1)
 R(c2, c1)

@@ -15,6 +15,9 @@ c10 = scheduled_task : absent | this_distro | other_distro
 # Confirmation is the gate (one-and-only-one: given or not); the
 # scheduled task's ownership is one-and-only-one (absent, this distro's,
 # or a foreign one). No other flow's inputs exist in this branch.
+# Explicit named-state domains (constraint-discipline round, 2026-12-04):
+O(c9=no,c9=yes)
+O(c10=absent,c10=this_distro,c10=other_distro)
 
 [SUCCESS]
 e5 = uninstall removes distro, install dir, and its own scheduled task on confirmation (v1.1.10)

@@ -5,32 +5,54 @@
 # bible-project.ceg's header.
 
 [PAGE]
-Bible website pages (v2): signup, login, translations.
+Bible website HTML routes (v2): signup, login, logout, translations. JSON /api/auth/* contracts are modeled separately in bible-project-api.ceg.
 
 [INPUTS]
-c0 = page : signup | login | translations
+c0 = page : signup | login | logout | translations
 c16 = auth : logged_out | logged_in
 c17 = credentials : right | wrong
+c26 = csrf_state : invalid | valid
+c27 = signup_password : policy_invalid | policy_valid
+c28 = translations_action : list | create
 
 [CONSTRAINTS]
-# One account cluster: the page is one-and-only-one; credentials are
-# one-and-only-one (right or wrong); auth state is a single binary.
-# No foreign-page inputs exist in this branch.
+# Explicit categorical domains; state zero is not treated as semantically absent.
+O(c0=signup,c0=login,c0=logout,c0=translations)
+O(c16=logged_out,c16=logged_in)
+O(c17=right,c17=wrong)
+O(c26=invalid,c26=valid)
+O(c27=policy_invalid,c27=policy_valid)
+O(c28=list,c28=create)
+M(c26=invalid,f10)
+M(c26=invalid,f12)
+M(c16=logged_out,f14)
 
 [SUCCESS]
-e10 = translations page lists and manages translations
-e10 <= c0=translations
+e10 = GET /translations lists the available built-in and user-owned translations
+e10 <= c0=translations AND c28=list
 e31 = signup creates the account and logs the user in
-e31 <= c0=signup
+e31 <= c0=signup AND c26=valid AND c27=policy_valid
 e32 = login with correct credentials authenticates the user
-e32 <= c0=login AND c17=right
-e33 = translations created while logged in are owned by that user
-e33 <= c0=translations AND c16=logged_in
+e32 <= c0=login AND c17=right AND c26=valid
+e34 = HTML POST /logout clears the session and redirects home
+e34 <= c0=logout AND c26=valid
+e33 = POST /translations creates a translation owned by the authenticated user
+e33 <= c0=translations AND c28=create AND c16=logged_in AND c26=valid
 
 [FAIL]
 f10 = login with wrong credentials is rejected
 f10 <= c0=login AND c17=wrong
+f11 = HTML login/signup/logout rejects missing or invalid CSRF with a security-check response
+f11 <= c0=signup AND c26=invalid
+f11 <= c0=login AND c26=invalid
+f11 <= c0=logout AND c26=invalid
+f13 = POST /translations is rejected for an unauthenticated user
+f13 <= c0=translations AND c28=create AND c16=logged_out
+f14 = POST /translations rejects an invalid CSRF token
+f14 <= c0=translations AND c28=create AND c26=invalid
+f12 = HTML signup rejects a password shorter than 12 or longer than 1024 characters
+f12 <= c0=signup AND c27=policy_invalid
 
 [REQUIREMENTS]
-REQ-BB-005 : translations page lists and manages translations -> e10
-REQ-BB-014 : user accounts: signup creates the account and logs the user in; login authenticates with correct credentials and rejects wrong ones; translations created while logged in are owned by that user -> e31, e32, f10, e33
+REQ-BB-005 : GET /translations lists available translations; POST requires authentication and valid CSRF and creates an owned translation -> e10, e33, f13, f14
+REQ-BB-014 : HTML signup/login/logout enforce CSRF; signup enforces 12–1024 character password policy and auto-authenticates; login authenticates correct credentials and rejects wrong ones; logout clears session; translations created while logged in are user-owned -> e31, e32, e34, f10, f11, f12, e33

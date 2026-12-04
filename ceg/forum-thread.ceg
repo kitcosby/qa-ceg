@@ -22,6 +22,15 @@ c12 = rtheory_link : absent | present
 # single binary; title/category/body are one-and-only-one per
 # submission. CSRF precedence on the failure side is guard-encoded in
 # the fail rules (a 403 masks all other validation).
+# Explicit named-state domains (constraint-discipline round, 2026-12-04):
+O(c0=new_thread,c0=thread)
+O(c5=logged_out,c5=logged_in)
+O(c6=empty,c6=valid)
+O(c7=blank,c7=provided)
+O(c8=none,c8=chosen)
+O(c9=missing,c9=valid)
+O(c11=no,c11=yes)
+O(c12=absent,c12=present)
 
 [SUCCESS]
 e7 = new-thread form renders for a logged-in user
