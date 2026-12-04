@@ -1,0 +1,166 @@
+{
+  "schema": "ceg-route-inventory/v2",
+  "source": "/opt/stage/flask/app_v2.py",
+  "source_sha256": "3178772f77891e35c428b79b9e6cf9b12f5fdb261a8af73100f7fd2c6f8c4868",
+  "routes": [
+    "/",
+    "/api/auth/bootstrap",
+    "/api/auth/csrf",
+    "/api/auth/login",
+    "/api/auth/logout",
+    "/api/auth/signup",
+    "/api/auth/token",
+    "/api/books",
+    "/api/chapter/<int:n>/<int:c>",
+    "/api/chapters/<int:n>",
+    "/api/search",
+    "/api/search/variants",
+    "/api/verse/<int:n>/<int:c>/<int:v>",
+    "/api/verses/<int:n>/<int:c>",
+    "/api/word-options",
+    "/api/word/<strongs>",
+    "/book/<int:n>",
+    "/books",
+    "/chapter/<int:n>/<int:c>",
+    "/choice",
+    "/export/<int:tid>",
+    "/gword/<path:key>",
+    "/interlinear",
+    "/interlinear/<int:n>/<int:c>/<int:v>",
+    "/login",
+    "/logout",
+    "/papyrus-tile.png",
+    "/read",
+    "/read/<int:n>/<int:c>",
+    "/reading/<int:tid>/<int:n>/<int:c>/<int:v>",
+    "/signup",
+    "/translations",
+    "/trilinear",
+    "/trilinear/<int:n>/<int:c>",
+    "/variants",
+    "/verse/<int:n>/<int:c>/<int:v>",
+    "/word/<int:wid>"
+  ],
+  "methods": {
+    "/": [
+      "GET"
+    ],
+    "/api/auth/bootstrap": [
+      "GET",
+      "OPTIONS"
+    ],
+    "/api/auth/csrf": [
+      "GET",
+      "OPTIONS"
+    ],
+    "/api/auth/login": [
+      "OPTIONS",
+      "POST"
+    ],
+    "/api/auth/logout": [
+      "OPTIONS",
+      "POST"
+    ],
+    "/api/auth/signup": [
+      "OPTIONS",
+      "POST"
+    ],
+    "/api/auth/token": [
+      "OPTIONS",
+      "POST"
+    ],
+    "/api/books": [
+      "GET"
+    ],
+    "/api/chapter/<int:n>/<int:c>": [
+      "GET"
+    ],
+    "/api/chapters/<int:n>": [
+      "GET"
+    ],
+    "/api/search": [
+      "GET"
+    ],
+    "/api/search/variants": [
+      "GET"
+    ],
+    "/api/verse/<int:n>/<int:c>/<int:v>": [
+      "GET"
+    ],
+    "/api/verses/<int:n>/<int:c>": [
+      "GET"
+    ],
+    "/api/word-options": [
+      "GET"
+    ],
+    "/api/word/<strongs>": [
+      "GET"
+    ],
+    "/book/<int:n>": [
+      "GET"
+    ],
+    "/books": [
+      "GET"
+    ],
+    "/chapter/<int:n>/<int:c>": [
+      "GET"
+    ],
+    "/choice": [
+      "POST"
+    ],
+    "/export/<int:tid>": [
+      "GET"
+    ],
+    "/gword/<path:key>": [
+      "GET"
+    ],
+    "/interlinear": [
+      "GET"
+    ],
+    "/interlinear/<int:n>/<int:c>/<int:v>": [
+      "GET"
+    ],
+    "/login": [
+      "GET",
+      "POST"
+    ],
+    "/logout": [
+      "POST"
+    ],
+    "/papyrus-tile.png": [
+      "GET"
+    ],
+    "/read": [
+      "GET"
+    ],
+    "/read/<int:n>/<int:c>": [
+      "GET"
+    ],
+    "/reading/<int:tid>/<int:n>/<int:c>/<int:v>": [
+      "GET"
+    ],
+    "/signup": [
+      "GET",
+      "POST"
+    ],
+    "/translations": [
+      "GET",
+      "POST"
+    ],
+    "/trilinear": [
+      "GET"
+    ],
+    "/trilinear/<int:n>/<int:c>": [
+      "GET"
+    ],
+    "/variants": [
+      "GET"
+    ],
+    "/verse/<int:n>/<int:c>/<int:v>": [
+      "GET"
+    ],
+    "/word/<int:wid>": [
+      "GET"
+    ]
+  }
+}

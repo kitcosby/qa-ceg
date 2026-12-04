@@ -1,0 +1,90 @@
+{
+  "schema": "ceg-stub-harness/v1",
+  "version": 1,
+  "rotation": "monotonic regression_sequence modulo profile_count",
+  "fail_closed": true,
+  "required_stubs": [
+    "corpus.book",
+    "corpus.chapter",
+    "corpus.verse",
+    "translation.public",
+    "auth.anonymous"
+  ],
+  "profiles": [
+    {
+      "id": "stable-a",
+      "stubs": {
+        "corpus.book": {
+          "route": "/book/1",
+          "fixture": "fixtures/genesis-book.json"
+        },
+        "corpus.chapter": {
+          "route": "/chapter/1/1",
+          "fixture": "fixtures/genesis-1.json"
+        },
+        "corpus.verse": {
+          "route": "/verse/1/1/1",
+          "fixture": "fixtures/genesis-1-1.json"
+        },
+        "translation.public": {
+          "route": "/reading/1/1/1/1",
+          "fixture": "fixtures/translation-kjv.json"
+        },
+        "auth.anonymous": {
+          "route": "/login",
+          "fixture": "fixtures/anonymous-session.json"
+        }
+      }
+    },
+    {
+      "id": "stable-b",
+      "stubs": {
+        "corpus.book": {
+          "route": "/book/2",
+          "fixture": "fixtures/exodus-book.json"
+        },
+        "corpus.chapter": {
+          "route": "/chapter/2/1",
+          "fixture": "fixtures/exodus-1.json"
+        },
+        "corpus.verse": {
+          "route": "/verse/2/1/1",
+          "fixture": "fixtures/exodus-1-1.json"
+        },
+        "translation.public": {
+          "route": "/reading/2/2/1/1",
+          "fixture": "fixtures/translation-ylt.json"
+        },
+        "auth.anonymous": {
+          "route": "/signup",
+          "fixture": "fixtures/anonymous-session.json"
+        }
+      }
+    },
+    {
+      "id": "stable-c",
+      "stubs": {
+        "corpus.book": {
+          "route": "/book/3",
+          "fixture": "fixtures/leviticus-book.json"
+        },
+        "corpus.chapter": {
+          "route": "/chapter/3/1",
+          "fixture": "fixtures/leviticus-1.json"
+        },
+        "corpus.verse": {
+          "route": "/verse/3/1/1",
+          "fixture": "fixtures/leviticus-1-1.json"
+        },
+        "translation.public": {
+          "route": "/reading/1/3/1/1",
+          "fixture": "fixtures/translation-kjv.json"
+        },
+        "auth.anonymous": {
+          "route": "/login",
+          "fixture": "fixtures/anonymous-session.json"
+        }
+      }
+    }
+  ]
+}
