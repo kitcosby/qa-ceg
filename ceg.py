@@ -29,6 +29,12 @@ SUITES_DIR = os.path.join(BASE, "suites")
 
 
 class CEG:
+    """Parsed in-memory representation of one cause-effect graph file.
+
+    Input IDs map to ordered state lists; constraints are normalized tuples;
+    effects retain their graph (SUCCESS/FAIL); rules and requirements are
+    stored separately so combinations can be evaluated and coverage counted.
+    """
     def __init__(self):
         self.page = ""
         self.inputs = {}
@@ -39,6 +45,11 @@ class CEG:
 
 
 def parse(path):
+    """Parse one .ceg file into a CEG model, rejecting malformed references.
+
+    The parser resolves declared inputs/effects while reading and validates
+    effect-qualified masks after all declarations have been collected.
+    """
     g = CEG()
     section = None
     with open(path) as f:
@@ -139,10 +150,17 @@ def parse(path):
 
 
 def active(combo, cid):
+    """Return whether an input is in any non-default (nonzero) state."""
     return combo[cid] != 0
 
 
 def combo_ok(g, combo):
+    """Apply global O/I/R constraints to one complete input-state assignment.
+
+    O requires exactly one operand to hold; I requires at least one; R is an
+    implication (if the first operand holds, the second must hold). M masks
+    are deferred because they affect graph evaluation rather than admission.
+    """
     for kind, cids in g.constraints:
         if kind == "M":
             continue  # effect-qualified masks are applied during evaluation
@@ -164,6 +182,11 @@ def combo_ok(g, combo):
 
 
 def masked_inputs(g, combo):
+    """Resolve active M constraints into effect-level or input-level masks.
+
+    State-qualified M masks one declared FAIL effect. Legacy two-input M
+    masks rules that reference the second input while the first is active.
+    """
     out = set()
     for kind, spec in g.constraints:
         if kind != "M":
@@ -182,10 +205,16 @@ def masked_inputs(g, combo):
 
 
 def state_of(g, combo, cid):
+    """Return the declared state label selected by an input's combo index."""
     return g.inputs[cid]["states"][combo[cid]]
 
 
 def evaluate(g, combo):
+    """Evaluate all unmasked SUCCESS/FAIL rules for one state assignment.
+
+    A rule is reached only when every input condition matches its declared
+    state; masks suppress the applicable FAIL effect or legacy input rules.
+    """
     masked = masked_inputs(g, combo)
     reached = {"SUCCESS": [], "FAIL": []}
     for eid, graph, conds in g.rules:
@@ -199,6 +228,12 @@ def evaluate(g, combo):
 
 
 def generate(path):
+    """Enumerate the full Cartesian input space and calculate requirement coverage.
+
+    Returns the parsed graph, every constraint-surviving test case, the total
+    combinations considered, uncovered requirements, and effect-to-requirement
+    mapping. This function computes cases but does not write suite files.
+    """
     g = parse(path)
     cids = list(g.inputs.keys())
     pools = [range(len(g.inputs[c]["states"])) for c in cids]
@@ -229,6 +264,12 @@ def generate(path):
 
 
 def emit(path, g, tests, total, uncovered, eff_req):
+    """Write grouped Markdown and full JSON suites; return uncovered requirements.
+
+    Markdown compresses cases by their SUCCESS/FAIL outcome signature and
+    chooses a representative input set. JSON preserves every surviving case,
+    including inert combinations that are counted but omitted from Markdown.
+    """
     name = os.path.splitext(os.path.basename(path))[0]
     os.makedirs(SUITES_DIR, exist_ok=True)
     inert = 0
@@ -301,6 +342,7 @@ def emit(path, g, tests, total, uncovered, eff_req):
 
 
 def main(argv):
+    """Run one graph or every graph in CEG_DIR and return the uncovered/error count."""
     if len(argv) < 2:
         sys.stderr.write("usage: ceg.py <file.ceg> | --all\n")
         return 2
