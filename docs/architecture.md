@@ -1,4 +1,4 @@
-Living document — update these diagrams when adding features.
+Living document — update these diagrams when adding features. Last reviewed 2026-12-08.
 
 # qa-ceg — Architecture
 
@@ -43,6 +43,20 @@ CEG-PARADIGM-CLEANUP status line, checks the CEG API, and writes run
 evidence reports under the queue's `evidence/` directory). The ERD is
 unchanged: the new graphs are `CEG_FILE` rows and the API adds no store.
 
+**Execution-engine and nightly-preflight update (2026-12-08):** two
+previously unmodeled pieces are now in the diagrams. (1) `perform.py`
+plus the `drivers/` package form a standalone execution engine that
+runs generated suites against the deployed systems through five
+product drivers and writes `logs/perform-<date>.md`; it is a parallel
+execution path — `qa_daily.py` never references it — so the DFD now
+carries it as its own process (7.0) with its own output store (D6),
+distinct from the `qa_daily.py test` path (3.0). (2) `qa-nightly.sh`'s
+preflight reads the GPT queue's **active** queue file
+(`$BASE/../gpt-queue/QUEUE.md`) for the CEG-PARADIGM-CLEANUP status
+line; since the 2026-12-07 queue reorganization the authoritative
+completed-task status lives in `QUEUE-COMPLETED-LOG.md`, so that
+lookup is a known defect (see Grounding notes).
+
 **Role boundary:** the QA manager finds and flags issues with reproduction
 steps only. It NEVER debugs and NEVER fixes — programmers debug their own
 issues.
@@ -65,7 +79,10 @@ flowchart LR
     E4 -->|"issue state for sync"| P0
     P0 -->|"QA report with reproduction steps"| E1
     E5 -->|"queue status lines (paradigm-cleanup gate)"| P0
+    E5 -->|"active queue file QUEUE.md read by nightly preflight"| P0
     P0 -->|"nightly run evidence reports"| E5
+    P0 -->|"performed suite results (perform logs)"| E1
+    P0 -->|"driver probes via product drivers"| E3
 ```
 
 Target products: r-theory-rewrite (1 graph), the forum app in lampy-admin
@@ -75,6 +92,15 @@ interlinear, variants, verse, and word splits), the bible-project MCP
 gateway PR #33 surface (4 graphs: pr33, pr33-edit, pr33-exec, pr33-root),
 and the Facebook profile daily routine (1 graph; standing daily
 management, not a repo) — 22 .ceg files in total.
+
+Context notes (2026-12-08): the GPT-queue flow into the system is, for
+`qa-nightly.sh`, specifically a read of the active queue file
+`QUEUE.md` in the sibling `gpt-queue/` directory (store D7 in the
+level-1 DFD) — not a read of `QUEUE-COMPLETED-LOG.md`, where
+completed-task status has lived since the 2026-12-07 queue
+reorganization. The performed-suite flow to Kit is the output of the
+standalone `perform.py` engine (process 7.0 / store D6 in the DFD),
+separate from the daily pipeline's test flow.
 
 ## 2. Level-1 data flow diagram
 
@@ -91,11 +117,14 @@ flowchart LR
     P4("4.0 File and sync issues")
     P5("5.0 Serve CEG API and export run XML")
     P6("6.0 Orchestrate nightly QA run")
+    P7("7.0 Perform generated suites via product drivers")
     D1[("D1 .ceg model files")]
     D2[("D2 generated suites")]
     D3[("D3 bug database and ledger")]
     D4[("D4 state watermarks")]
     D5[("D5 GPT-queue evidence reports")]
+    D6[("D6 perform logs")]
+    D7[("D7 GPT-queue active queue file QUEUE.md")]
     E1 -->|"hand-maps new behavior"| P1
     E2 -->|"new commits"| P1
     P1 -->|"change signals"| D4
@@ -114,10 +143,16 @@ flowchart LR
     D3 -->|"ledger export"| E1
     D1 -->|"graphs"| P5
     P5 -->|"suite list and run XML over HTTP"| E1
-    E5 -->|"paradigm-cleanup status line"| P6
+    E5 -->|"active queue file"| D7
+    D7 -->|"paradigm-cleanup status line"| P6
     P6 -->|"preflight checks and suite runs"| P5
     P6 -->|"run evidence reports"| D5
     D5 -->|"evidence reports"| E5
+    D2 -->|"generated suites (.tests.json)"| P7
+    P7 -->|"driver calls (setup, perform, teardown)"| E3
+    E3 -->|"observed effects"| P7
+    P7 -->|"perform results (PASS, FAIL, SKIP)"| D6
+    D6 -->|"perform logs"| E1
 ```
 
 Process grounding: `qa_daily.py detect` (1.0: new commits since watermarks in
@@ -138,7 +173,26 @@ GPT queue file, reads the CEG-PARADIGM-CLEANUP status line as its gate,
 compile-checks `ceg.py`/`ceg_api.py`, probes the API at
 `CEG_API_BASE` (default `http://127.0.0.1:8899`), and writes
 `QA-RUN-<stamp>` evidence reports into the queue's `evidence/`
-directory.
+directory. Its preflight queue dependency is exact: line 5 sets
+`QUEUE="$BASE/../gpt-queue/QUEUE.md"`, line 18 greps that active queue
+file for the heading `## 5. CEG-PARADIGM-CLEANUP — `, line 19 dies
+`CEG-PARADIGM-CLEANUP status line not found` if the heading is absent,
+and line 74 holds `--full` until the parsed status reads `DONE`.
+7.0 is `perform.py` plus the `drivers/` package (canonical files in
+this repo; a standalone execution engine, not called by `qa_daily.py`
+— `qa_daily.py` contains no reference to `perform.py`): it reads
+`suites/<name>.tests.json` (store D2), groups combinations by outcome
+signature, and executes one representative per group through a product
+driver. `SUITE_MODULES` maps the five default suites to drivers —
+`bible-project` → `drivers/bible.py`, `forum` → `drivers/forum.py`,
+`lampy-installer` → `drivers/installer.py`, `profile` →
+`drivers/profile.py`, `r-theory-rewrite` → `drivers/rtheory.py` —
+each implementing `setup_run(suite)`, `perform(inputs, want_success,
+want_fail)` returning observed effects (True / False / None =
+unobservable, recorded as SKIP), and `teardown_run()`. It sets
+`QA_TUNNEL_PORT` (default 8906, `--tunnel-port`), writes results to
+`logs/perform-<date>.md` (store D6) and stdout, and exits with the
+number of failed groups (capped at 125).
 
 ## 3. Entity–relationship diagram
 
@@ -156,6 +210,8 @@ erDiagram
     TEST_CASE ||--o{ BUG_REPORT : fails_as
     BUG_REPORT }o--|| GITHUB_ISSUE : files_as
     BUG_REPORT ||--o{ SYNC_LOG : records
+    TEST_SUITE ||--o{ PERFORM_GROUP : grouped_into
+    PERFORM_LOG ||--o{ PERFORM_GROUP : records
 
     PRODUCT {
         string name PK
@@ -213,6 +269,19 @@ erDiagram
         string kind
         string causes
     }
+    PERFORM_LOG {
+        string log_file PK
+        string date
+        int total_pass
+        int total_fail
+        int total_skip
+    }
+    PERFORM_GROUP {
+        string group_id PK
+        string suite FK
+        string case_id
+        string verdict
+    }
     STUB_PATH {
         string stub_id PK
         string ceg_name FK
@@ -241,7 +310,15 @@ doctrine;
 `PRIVATE_LEDGER.md` (regenerated export of the bug database), `state.json`
 watermarks, and `logs/` stay local via `.gitignore`; only the `.tests.md`
 grouped suites are published. `GITHUB_ISSUE` is an external record mirrored
-into the sync, not an owned entity.
+into the sync, not an owned entity. `PERFORM_LOG` / `PERFORM_GROUP`
+model the `perform.py` output store (D6): one dated log file
+(`logs/perform-<date>.md`) recording one line per outcome group
+(`G001`, `G002`, …; verdict PASS, FAIL, SKIP, or ERROR) plus per-suite
+and total PASS/FAIL/SKIP counts; inert combinations (no asserted
+effects) are counted in the log header, not performed. Like the other
+`logs/` contents, perform logs stay local via `.gitignore`. The GPT
+queue's `QUEUE.md` (D7) is an external file store read by
+`qa-nightly.sh`, not an owned entity in this ERD.
 
 ## Grounding notes
 
@@ -307,3 +384,37 @@ into the sync, not an owned entity.
   in `CEG_FORMAT.md`/README; the bug-database table shapes (`repos`,
   `issues`, `sync_log`) are per the 2026-09-28 design note — `bugs.db`
   itself is private and was not read.
+
+- OBSERVED (`perform.py`, at HEAD 8991a654): header "Perform generated
+  .ceg test suites against the deployed systems"; reads
+  `suites/<name>.tests.json`, groups by outcome signature with one
+  representative per group, inert combinations counted not performed;
+  `SUITE_MODULES` = bible-project→bible, forum→forum,
+  lampy-installer→installer, profile→profile, r-theory-rewrite→rtheory
+  (all five default); results to `logs/perform-<date>.md` and stdout;
+  exit code = number of failed groups. OBSERVED (`drivers/` listing at
+  the same HEAD): `__init__.py`, `bible.py`, `forum.py`,
+  `installer.py`, `profile.py`, `rtheory.py`; each driver implements
+  the `setup_run` / `perform` / `teardown_run` contract stated in the
+  `perform.py` header.
+- OBSERVED (`qa_daily.py`, at HEAD 8991a654): no reference to
+  `perform.py` anywhere in the file — the perform engine is a parallel
+  execution path, not a phase of the daily pipeline.
+- OBSERVED (`qa-nightly.sh`, at HEAD 8991a654): line 5
+  `QUEUE="$BASE/../gpt-queue/QUEUE.md"`; line 18 greps `$QUEUE` for
+  `## 5. CEG-PARADIGM-CLEANUP — `; line 19 dies
+  "CEG-PARADIGM-CLEANUP status line not found" if absent; line 74
+  holds `--full` until the parsed status reads `DONE`.
+- KNOWN DEFECT (2026-12-08, `qa-nightly.sh` preflight): the status
+  lookup reads only the active queue file `QUEUE.md`. Since the
+  2026-12-07 queue reorganization, completed-task status lives in
+  `QUEUE-COMPLETED-LOG.md`, so the preflight blocks structurally —
+  it dies "status line not found" when the heading is absent from the
+  active file — regardless of the cleanup's real status (recorded
+  NOT_DONE, 0/8 graphs accepted, in the completed log). Documentation
+  only: `qa-nightly.sh` itself was not changed by this revision.
+- INFERRED: `PERFORM_LOG` and `PERFORM_GROUP` — perform logs are
+  dated Markdown files, not stored tables; both are modeled as
+  entities because the log format gives each group a stable id
+  (`G<nnn>` per suite per run) and a verdict lifecycle, per the ERD
+  conventions of this document.
