@@ -1,4 +1,4 @@
-Living document — update these diagrams when adding features. Last reviewed 2026-12-08.
+Living document — update these diagrams when adding features. Last reviewed 2026-12-18.
 
 # qa-ceg — Architecture
 
@@ -57,6 +57,18 @@ line; since the 2026-12-07 queue reorganization the authoritative
 completed-task status lives in `QUEUE-COMPLETED-LOG.md`, so that
 lookup is a known defect (see Grounding notes).
 
+**Diagram rebuild (2026-12-18, Wave 3 — ERD → DFD → context, in that
+order):** the ERD (§3) was reviewed first and required no change for the
+audited gaps. The DFD (§2) was reviewed next; its process grounding now
+carries a port-collision annotation for the CEG API's 8899 default (see
+Process grounding, 6.0). The context diagram (§1) was rebuilt last: the
+GPT-queue paradigm-cleanup gate flow now carries a KNOWN DEFECT marker
+(2026-12-08; the gate is broken, not clean — see §1), and the
+target-product scope note now describes the MCP gateway's current live
+surface instead of the 2026-12-04 PR #33 snapshot. No code was changed
+by this revision — `qa-nightly.sh` and `ceg_api.py` are annotated, not
+fixed.
+
 **Role boundary:** the QA manager finds and flags issues with reproduction
 steps only. It NEVER debugs and NEVER fixes — programmers debug their own
 issues.
@@ -78,8 +90,10 @@ flowchart LR
     P0 -->|"files qa-labeled bug reports"| E4
     E4 -->|"issue state for sync"| P0
     P0 -->|"QA report with reproduction steps"| E1
-    E5 -->|"queue status lines (paradigm-cleanup gate)"| P0
-    E5 -->|"active queue file QUEUE.md read by nightly preflight"| P0
+    E5 -->|"queue status lines (paradigm-cleanup gate) — KNOWN DEFECT 2026-12-08: gate broken, see defect note below"| P0
+    E5 -->|"active queue file QUEUE.md read by nightly preflight — KNOWN DEFECT: QUEUE.md-only lookup"| P0
+    DEF1["KNOWN DEFECT (2026-12-08): paradigm-cleanup gate does NOT work as drawn — qa-nightly.sh reads QUEUE.md only; completed-task status lives in QUEUE-COMPLETED-LOG.md since the 2026-12-07 queue reorganization, so preflight dies 'status line not found' regardless of the cleanup's real status (NOT_DONE, 0/8 graphs accepted)"]
+    E5 -.->|"defect applies to the two gate flows above"| DEF1
     P0 -->|"nightly run evidence reports"| E5
     P0 -->|"performed suite results (perform logs)"| E1
     P0 -->|"driver probes via product drivers"| E3
@@ -89,16 +103,29 @@ Target products: r-theory-rewrite (1 graph), the forum app in lampy-admin
 (3 graphs: forum, forum-search, forum-thread), lampy-installer (5 graphs),
 bible-project (8 graphs: the monolith plus account, api, greek,
 interlinear, variants, verse, and word splits), the bible-project MCP
-gateway PR #33 surface (4 graphs: pr33, pr33-edit, pr33-exec, pr33-root),
+gateway (4 graphs: pr33, pr33-edit, pr33-exec, pr33-root — authored
+against the gateway's PR #33 surface, the 2026-12-04 snapshot; the
+gateway itself is now live at 35 tools, v2.1.0 — 35 since the
+2026-12-18 D2 pass, incl. `inbox_send_status` — so the PR #33
+enumeration no longer describes the full surface under test),
 and the Facebook profile daily routine (1 graph; standing daily
 management, not a repo) — 22 .ceg files in total.
 
-Context notes (2026-12-08): the GPT-queue flow into the system is, for
-`qa-nightly.sh`, specifically a read of the active queue file
+Context notes (2026-12-08; defect marker added 2026-12-18):
+**KNOWN DEFECT (2026-12-08) — the paradigm-cleanup gate flow above is
+broken, not clean.** For `qa-nightly.sh`, the GPT-queue flow is
+specifically a read of the active queue file
 `QUEUE.md` in the sibling `gpt-queue/` directory (store D7 in the
 level-1 DFD) — not a read of `QUEUE-COMPLETED-LOG.md`, where
 completed-task status has lived since the 2026-12-07 queue
-reorganization. The performed-suite flow to Kit is the output of the
+reorganization. Mechanism, exactly as recorded in the Grounding notes:
+`qa-nightly.sh` line 5 sets `QUEUE="$BASE/../gpt-queue/QUEUE.md"` and
+line 18 greps that file for the CEG-PARADIGM-CLEANUP heading, so the
+preflight dies "status line not found" when the heading is absent from
+the active file, regardless of the cleanup's real status (recorded
+NOT_DONE, 0/8 graphs accepted, in the completed log). The diagram
+therefore no longer presents this gate as working; `qa-nightly.sh`
+itself is unchanged. The performed-suite flow to Kit is the output of the
 standalone `perform.py` engine (process 7.0 / store D6 in the DFD),
 separate from the daily pipeline's test flow.
 
@@ -173,7 +200,15 @@ GPT queue file, reads the CEG-PARADIGM-CLEANUP status line as its gate,
 compile-checks `ceg.py`/`ceg_api.py`, probes the API at
 `CEG_API_BASE` (default `http://127.0.0.1:8899`), and writes
 `QA-RUN-<stamp>` evidence reports into the queue's `evidence/`
-directory. Its preflight queue dependency is exact: line 5 sets
+directory. **Port-collision note (2026-12-18, cascade check):** this
+8899 default is still live in qa-ceg's own sources — `qa-nightly.sh`
+line 8 sets `API_BASE="${CEG_API_BASE:-http://127.0.0.1:8899}"` and
+`ceg_api.py` line 204 binds `ThreadingHTTPServer(("127.0.0.1", 8899),
+Handler)` — but port 8899 is now held by artifact-catalog-web, and the
+lampy-admin Windows app that previously used 8899 moved to 8900. The
+CEG API default therefore collides with artifact-catalog-web on any
+host where both run. Annotation only: the API default itself is not
+changed by this revision. Its preflight queue dependency is exact: line 5 sets
 `QUEUE="$BASE/../gpt-queue/QUEUE.md"`, line 18 greps that active queue
 file for the heading `## 5. CEG-PARADIGM-CLEANUP — `, line 19 dies
 `CEG-PARADIGM-CLEANUP status line not found` if the heading is absent,
