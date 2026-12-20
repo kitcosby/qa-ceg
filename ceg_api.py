@@ -201,6 +201,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("127.0.0.1", 8899), Handler)
-    print("CEG API listening on 127.0.0.1:8899", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 8901), Handler)
+    print("CEG API listening on 127.0.0.1:8901", flush=True)
     server.serve_forever()

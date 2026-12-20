@@ -60,8 +60,9 @@ lookup is a known defect (see Grounding notes).
 **Diagram rebuild (2026-12-18, Wave 3 — ERD → DFD → context, in that
 order):** the ERD (§3) was reviewed first and required no change for the
 audited gaps. The DFD (§2) was reviewed next; its process grounding now
-carries a port-collision annotation for the CEG API's 8899 default (see
-Process grounding, 6.0). The context diagram (§1) was rebuilt last: the
+carries a port-collision annotation for the CEG API's former 8899
+default (see Process grounding, 6.0; the default moved to 8901 on
+2026-12-19). The context diagram (§1) was rebuilt last: the
 GPT-queue paradigm-cleanup gate flow now carries a KNOWN DEFECT marker
 (2026-12-08; the gate is broken, not clean — see §1), and the
 target-product scope note now describes the MCP gateway's current live
@@ -198,17 +199,19 @@ file; sources untouched). 6.0 is `qa-nightly.sh` (canonical home
 2026-12-04, PR #4): preflight-by-default orchestrator — it requires the
 GPT queue file, reads the CEG-PARADIGM-CLEANUP status line as its gate,
 compile-checks `ceg.py`/`ceg_api.py`, probes the API at
-`CEG_API_BASE` (default `http://127.0.0.1:8899`), and writes
+`CEG_API_BASE` (default `http://127.0.0.1:8901`), and writes
 `QA-RUN-<stamp>` evidence reports into the queue's `evidence/`
-directory. **Port-collision note (2026-12-18, cascade check):** this
-8899 default is still live in qa-ceg's own sources — `qa-nightly.sh`
-line 8 sets `API_BASE="${CEG_API_BASE:-http://127.0.0.1:8899}"` and
-`ceg_api.py` line 204 binds `ThreadingHTTPServer(("127.0.0.1", 8899),
-Handler)` — but port 8899 is now held by artifact-catalog-web, and the
-lampy-admin Windows app that previously used 8899 moved to 8900. The
-CEG API default therefore collides with artifact-catalog-web on any
-host where both run. Annotation only: the API default itself is not
-changed by this revision. Its preflight queue dependency is exact: line 5 sets
+directory. **Port-collision note (2026-12-18, cascade check; RESOLVED
+2026-12-19):** the CEG API previously defaulted to port 8899 —
+`qa-nightly.sh` line 8 set
+`API_BASE="${CEG_API_BASE:-http://127.0.0.1:8899}"` and `ceg_api.py`
+line 204 bound `ThreadingHTTPServer(("127.0.0.1", 8899), Handler)` —
+but port 8899 is held by artifact-catalog-web, and the lampy-admin
+Windows app that previously used 8899 moved to 8900. The CEG API
+default therefore collided with artifact-catalog-web on any host
+where both run. On 2026-12-19 the default moved to 8901 (verified
+free on Lampy): `qa-nightly.sh` line 8 and the `ceg_api.py` bind and
+banner now use 8901. Its preflight queue dependency is exact: line 5 sets
 `QUEUE="$BASE/../gpt-queue/QUEUE.md"`, line 18 greps that active queue
 file for the heading `## 5. CEG-PARADIGM-CLEANUP — `, line 19 dies
 `CEG-PARADIGM-CLEANUP status line not found` if the heading is absent,
@@ -385,7 +388,8 @@ queue's `QUEUE.md` (D7) is an external file store read by
   lines; header: "Dependency-free HTTP API for CEG generation and XML
   export"; reuses `ceg_engine` parse/enumerate) and `qa-nightly.sh`
   (113 lines; preflight default, `CEG_API_BASE` default
-  `http://127.0.0.1:8899`, evidence under the sibling gpt-queue).
+  `http://127.0.0.1:8899` — the default has since moved to 8901,
+  evidence under the sibling gpt-queue).
   Directory listing of `ceg/` at HEAD 9e2cf9dd confirms 22 graph files:
   bible-project x8, forum x3, lampy-installer x5, mcp-gateway-pr33 x4,
   profile, r-theory-rewrite.
